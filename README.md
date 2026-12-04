@@ -2,45 +2,17 @@
 
 [![CI](https://github.com/DiscoStew6082/youtube-channel-searcher-and-playlist-maker/actions/workflows/ci.yml/badge.svg)](https://github.com/DiscoStew6082/youtube-channel-searcher-and-playlist-maker/actions/workflows/ci.yml)
 
-A local-first web app that indexes one YouTube channel's public metadata with the official YouTube Data API, then lets you search that channel by species name, common name, scientific name, or any other keyword.
+Search imported YouTube video titles, descriptions, and tags for a species name or any other keyword. Each import fetches public metadata for one channel through the official YouTube Data API. Searches cover the full local SQLite index, including earlier imports.
 
-## 30-second proof
-
-- **Problem:** YouTube channel search is weak when you remember a topic, species, or phrase but not the exact video title.
-- **System:** FastAPI app imports a channel's public video metadata, stores it locally in SQLite, and searches titles, descriptions, and tags without scraping or downloading video.
-- **Workflow:** search locally, inspect matching videos, then generate a temporary YouTube queue from the result set.
-- **Privacy boundary:** no YouTube account access, no captions/transcripts, no video downloads, loopback-only hosts, API key kept in local `.env`, remote thumbnails off by default.
-- **Stack:** Python, FastAPI, Jinja, SQLite, httpx, uv, pytest, GitHub Actions, CodeQL.
-
-**Recruiter signal:** this is a small but complete local-first product surface: external API integration, privacy-conscious storage, tested parsing/search logic, and a usable browser workflow.
-
-![Local YouTube channel search app demo](docs/assets/youtube-channel-search-demo.svg)
-
-It is built for the annoying moment when you know a channel talked about dolphins, hyenas, milkweed, or some obscure species, but YouTube's own channel search is not helping.
+![Mockup of the local YouTube channel search app](docs/assets/youtube-channel-search-demo.svg)
 
 ## What It Does
 
-- Imports public metadata from one YouTube channel.
-- Searches video titles, descriptions, and tags locally.
-- Shows clickable results with dates, snippets, YouTube links, and optional remote thumbnails.
-- Creates a temporary playlist-style YouTube queue from any search term.
-- Runs in dark mode.
-- Shuts itself down after an idle timeout.
-- Keeps your indexed data on your own machine.
+The dark-mode interface shows linked results with dates and snippets. Use the results to open a temporary YouTube queue of up to 50 videos rather than saving a playlist to an account.
 
 ## Privacy and Legality
 
-This app is intentionally conservative:
-
-- It uses the official YouTube Data API.
-- It does not scrape YouTube pages.
-- It does not download videos.
-- It does not fetch captions or transcripts.
-- It does not require access to your YouTube account.
-- It stores the API key in a local `.env` file that should never be committed.
-- It does not load YouTube-hosted thumbnails unless `ALLOW_REMOTE_THUMBNAILS=true` is explicitly configured.
-
-Each user should create and use their own YouTube Data API key.
+The app does not scrape pages, download videos, fetch captions or transcripts, or require access to your YouTube account. Each user should create and use their own YouTube Data API key. Never share your key or commit your `.env` file.
 
 ## Quick Start
 
@@ -50,14 +22,7 @@ Create a `.env` file:
 cp .env.example .env
 ```
 
-Add your YouTube Data API key:
-
-```bash
-YOUTUBE_API_KEY=your_key_here
-DATABASE_PATH=./data/youtube_species.db
-IDLE_SHUTDOWN_SECONDS=30
-ALLOW_REMOTE_THUMBNAILS=false
-```
+Set `YOUTUBE_API_KEY` in `.env` before importing. See [`.env.example`](.env.example) for the supplied settings.
 
 Install the exact locked dependencies with [uv](https://docs.astral.sh/uv/):
 
@@ -86,25 +51,19 @@ http://127.0.0.1:8000
 
 ## Security Notes
 
-Run the app on localhost:
+Keep the app bound to localhost as shown above. Do not expose it to the network, including with `--host 0.0.0.0`. The app checks the client is on loopback, restricts `Host` headers, checks `Origin` and Fetch Metadata when present, and requires a per-process CSRF token on import and refresh forms.
 
-```bash
---host 127.0.0.1
-```
+The sample `.env` enables shutdown after 30 seconds without accepted HTTP requests. Idle shutdown is off if `IDLE_SHUTDOWN_SECONDS` is unset or set to `0`.
 
-Avoid exposing it to your network with `--host 0.0.0.0`. The application also rejects non-loopback `Host` headers, cross-site browser requests, and state-changing forms without its per-process CSRF token.
-
-The app auto-shuts down after `IDLE_SHUTDOWN_SECONDS` with no browser activity. Set it to `0` to disable idle shutdown.
-
-Remote thumbnails are disabled by default so local searches do not trigger image requests to YouTube. Setting `ALLOW_REMOTE_THUMBNAILS=true` opts into those requests; YouTube will receive the machine's IP address and the requested video IDs. Referrer information is still suppressed.
+Remote thumbnails are off by default. Setting `ALLOW_REMOTE_THUMBNAILS=true` opts into browser requests to YouTube's thumbnail host, which can see your public IP address and the requested video IDs even though the browser sends no referrer.
 
 ## Security Checks
 
-CI installs from the committed `uv.lock`, runs the test suite and Bandit, audits the complete locked dependency set with `pip-audit`, and runs CodeQL's extended Python security queries. Dependabot monitors both Python and GitHub Actions dependencies.
+CI installs from `uv.lock`, runs pytest and Bandit, and checks the locked dependency export with `pip-audit`. CodeQL runs extended security queries for Python and GitHub Actions. Dependabot monitors both ecosystems.
 
 ## Project Status
 
-Early personal-tool prototype. Useful today, intentionally small, and designed to stay local-first.
+Early prototype for local use.
 
 ## Not Affiliated
 
